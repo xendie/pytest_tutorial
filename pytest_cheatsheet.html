@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pytest &amp; testing — compact cheat sheet</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #34d399;
+            --text: #e2e8f0;
+            --code-bg: #000000;
+            --comment: #94a3b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Arial Narrow', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            margin: 0;
+            padding: 10px;
+        }
+        h1 {
+            font-size: 1.2rem;
+            margin: 0 0 10px 0;
+            color: var(--accent);
+            text-transform: uppercase;
+            border-bottom: 1px solid #334155;
+        }
+        .sub {
+            color: var(--comment);
+            font-size: 0.85rem;
+            margin: -6px 0 12px 0;
+            font-weight: normal;
+            text-transform: none;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .section {
+            background: var(--card-bg);
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #334155;
+        }
+        h3 {
+            margin: 0 0 5px 0;
+            font-size: 0.95rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+        }
+        h3::before { content: '🧪'; margin-right: 5px; font-size: 0.8rem; }
+        pre {
+            background: var(--code-bg);
+            padding: 8px;
+            border-radius: 3px;
+            margin: 0;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 11.5px;
+            line-height: 1.35;
+            border: 1px solid #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-x: hidden;
+        }
+        code { color: #f8fafc; }
+        .c { color: var(--comment); }
+        .k { color: #f472b6; }
+
+        @media (max-width: 1200px) {
+            .grid-container { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .grid-container { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 480px) {
+            body { font-size: 12px; padding: 8px; }
+            h1 { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<h1>Pytest &amp; Python testing — compact cheat sheet</h1>
+<p class="sub">Layout &amp; theme inspired by <code style="color:#94a3b8">pandas_1_8_cheatsheet.html</code> · <span class="c">python_tests_tut</span></p>
+
+<div class="grid-container">
+
+    <div class="section">
+        <h3>Run &amp; discovery</h3>
+        <pre><code><span class="c"># CLI (not the shell builtin `test`)</span>
+pytest
+pytest test_calc.py
+pytest -k <span class="k">"weather"</span>     <span class="c"># name substring</span>
+pytest -x              <span class="c"># stop after 1st fail</span>
+pytest --maxfail=<span class="k">2</span>     <span class="c"># stop after N fails</span>
+pytest -v -s           <span class="c"># verbose, show prints</span>
+
+<span class="c"># Files: test_*.py or *_test.py · funcs: test_*</span>
+<span class="c"># Classes: Test* · methods: test_*</span></code></pre>
+    </div>
+
+    <div class="section">
+        <h3>Tests &amp; asserts</h3>
+        <pre><code><span class="k">def</span> test_add():
+    <span class="k">assert</span> add(<span class="k">2</span>, <span class="k">3</span>) == <span class="k">5</span>
+    <span class="k">assert</span> x == y, <span class="k">"optional failure message"</span>
+
+<span class="c"># import pytest only if you use the name pytest</span>
+<span class="k">import</span> pytest</code></pre>
+    </div>
+
+    <div class="section">
+        <h3>pytest.raises</h3>
+        <pre><code><span class="k">import</span> pytest
+
+<span class="k">with</span> pytest.raises(ValueError):
+    divide(<span class="k">1</span>, <span class="k">0</span>)
+
+<span class="k">with</span> pytest.raises(ValueError, match=<span class="k">r"divide"</span>):
+    divide(<span class="k">1</span>, <span class="k">0</span>)
+<span class="c"># match → regex search on str(exc); not full equality</span>
+
+<span class="k">with</span> pytest.raises(ValueError) <span class="k">as</span> exc:
+    foo()
+<span class="k">assert</span> <span class="k">str</span>(exc.value) == <span class="k">"exact message"</span></code></pre>
+    </div>
+
+    <div class="section">
+        <h3>Fixtures</h3>
+        <pre><code><span class="k">import</span> pytest
+
+<span class="k">@pytest</span>.fixture
+<span class="k">def</span> user_manager():
+    <span class="k">return</span> UserManager()   <span class="c"># fresh per test</span>
+
+<span class="k">def</span> test_add(user_manager):
+    user_manager.add_user(<span class="k">"a"</span>, <span class="k">"a@x"</span>)
+
+<span class="k">@pytest</span>.fixture
+<span class="k">def</span> db():
+    d = Database()
+    <span class="k">yield</span> d              <span class="c"># run test here</span>
+    d.data.clear()         <span class="c"># teardown after</span></code></pre>
+    </div>
+
+    <div class="section">
+        <h3>parametrize</h3>
+        <pre><code><span class="k">import</span> pytest
+
+<span class="k">@pytest</span>.mark.parametrize(
+    <span class="k">"n,expected"</span>,
+    [
+        (<span class="k">2</span>, <span class="k">True</span>),
+        (<span class="k">4</span>, <span class="k">False</span>),
+    ],
+)
+<span class="k">def</span> test_is_prime(n, expected):
+    <span class="k">assert</span> is_prime(n) == expected</code></pre>
+    </div>
+
+    <div class="section">
+        <h3>patch — where to mock</h3>
+        <pre><code><span class="k">from</span> unittest.mock <span class="k">import</span> patch
+
+<span class="c"># Patch where the name is *used*, not where defined</span>
+<span class="k">with</span> patch(<span class="k">"weather_api.requests.get"</span>) <span class="k">as</span> m:
+    m.return_value.status_code = <span class="k">200</span>
+    m.return_value.json.return_value = {<span class="k">"ok"</span>: <span class="k">1</span>}
+    get_weather(<span class="k">"London"</span>)
+
+<span class="c"># sqlite3: patch sqlite3.connect if code calls connect()</span></code></pre>
+    </div>
+
+    <div class="section">
+        <h3>pytest-mock (mocker)</h3>
+        <pre><code><span class="c"># pip install pytest-mock — not stdlib</span>
+
+<span class="k">def</span> test_save(mocker):
+    m = mocker.patch(<span class="k">"sqlite3.connect"</span>)
+    cur = m.return_value.cursor.return_value
+    save_user(<span class="k">"A"</span>, <span class="k">30</span>)
+    cur.execute.assert_called_once_with(
+        <span class="k">"INSERT ..."</span>, (<span class="k">"A"</span>, <span class="k">30</span>)
+    )</code></pre>
+    </div>
+
+    <div class="section">
+        <h3>Mock &amp; DI</h3>
+        <pre><code><span class="k">from</span> unittest.mock <span class="k">import</span> Mock
+
+m = Mock()
+m.foo.return_value = <span class="k">42</span>
+m.foo.assert_called_once_with(<span class="k">1</span>)
+
+mock_client = mocker.Mock(spec=APIClient)
+mock_client.get_user_data.return_value = {
+    <span class="k">"name"</span>: <span class="k">"alice"</span>,
+}
+svc = UserService(mock_client)</code></pre>
+    </div>
+
+    <div class="section">
+        <h3>Flask test client</h3>
+        <pre><code><span class="k">import</span> pytest
+<span class="k">from</span> flask_api <span class="k">import</span> app
+
+<span class="k">@pytest</span>.fixture
+<span class="k">def</span> client():
+    app.config[<span class="k">"TESTING"</span>] = <span class="k">True</span>
+    <span class="k">with</span> app.test_client() <span class="k">as</span> c:
+        <span class="k">yield</span> c
+
+<span class="k">def</span> test_post(client):
+    r = client.post(<span class="k">"/users"</span>, json={<span class="k">"id"</span>: <span class="k">1</span>, <span class="k">"name"</span>: <span class="k">"A"</span>})
+    <span class="k">assert</span> r.status_code == <span class="k">201</span>
+    <span class="k">assert</span> r.json[<span class="k">"name"</span>] == <span class="k">"A"</span></code></pre>
+    </div>
+
+</div>
+
+</body>
+</html>
